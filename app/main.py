@@ -9,8 +9,8 @@ from fastapi import FastAPI, HTTPException, status
 from pydantic import BaseModel, Field
 
 # Cambia estos dos valores en el video para demostrar el despliegue automático.
-APP_VERSION = "1.1.0"
-MENSAJE = "Versión 1.1.0: cambio desplegado automáticamente por GitHub Actions"
+APP_VERSION = "2.0.0"
+MENSAJE = "Versión 2.0.0: Cambio en vivo para el video"
 
 app = FastAPI(
     title="DevOps API AWS",
