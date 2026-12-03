@@ -1,0 +1,82 @@
+# CI/CD: cada push a main prueba la API, construye la imagen Docker,
+# la sube a Amazon ECR y actualiza el contenedor en Amazon ECS (Express Mode, Fargate).
+name: CI/CD Docker a AWS ECS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:          # permite lanzarlo a mano desde la pestaña Actions
+
+permissions:
+  id-token: write             # necesario para entrar a AWS con OIDC (sin contraseñas)
+  contents: read
+
+env:
+  AWS_REGION: us-east-2
+  ECR_REPOSITORY: devops-api
+  ECS_SERVICE: devops-api-service
+
+jobs:
+  test:
+    name: Pruebas automáticas
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v6
+
+      - name: Preparar Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias
+        run: pip install -r requirements-dev.txt
+
+      - name: Ejecutar pruebas
+        run: pytest -v
+
+  build-and-deploy:
+    name: Construir imagen y desplegar en AWS
+    needs: test                    # solo despliega si las pruebas pasan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v6
+
+      - name: Autenticarse en AWS con OIDC
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Iniciar sesión en Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Construir y subir la imagen a ECR
+        env:
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        run: |
+          docker build --build-arg GIT_SHA=${{ github.sha }} \
+            -t $REGISTRY/$ECR_REPOSITORY:${{ github.sha }} \
+            -t $REGISTRY/$ECR_REPOSITORY:latest .
+          docker push --all-tags $REGISTRY/$ECR_REPOSITORY
+
+      - name: Actualizar el contenedor en Amazon ECS
+        id: deploy
+        uses: aws-actions/amazon-ecs-deploy-express-service@v1
+        with:
+          service-name: ${{ env.ECS_SERVICE }}
+          image: ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
+          execution-role-arn: ${{ secrets.ECS_EXECUTION_ROLE_ARN }}
+          infrastructure-role-arn: ${{ secrets.ECS_INFRASTRUCTURE_ROLE_ARN }}
+          container-port: 8000
+          health-check-path: /health
+          cpu: "256"
+          memory: "512"
+          min-task-count: 1
+          max-task-count: 1
+          environment-variables: '[{"name":"ENTORNO","value":"produccion-aws"}]'
+
+      - name: Mostrar URL publicada
+        run: echo "API disponible en ${{ steps.deploy.outputs.endpoint }}"
