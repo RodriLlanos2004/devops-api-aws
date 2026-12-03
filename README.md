@@ -5,8 +5,8 @@ Cada `push` a `main` ejecuta GitHub Actions: corre las pruebas, construye la ima
 la sube a **Amazon ECR** y actualiza el contenedor en ECS.
 
 > El proyecto se planeó para Azure (ACR + Web App for Containers). La suscripción Azure for Students
-> de la universidad tenía una directiva que bloqueaba la creación de recursos, por lo que, con
-> autorización del profesor, se implementó el equivalente en AWS: ACR → Amazon ECR y
+> de la universidad tenía una directiva que bloqueaba la creación de recursos, por lo que, por
+> similitud técnica, se implementó el equivalente en AWS: ACR → Amazon ECR y
 > Web App for Containers → Amazon ECS Express Mode.
 
 ## Endpoints
