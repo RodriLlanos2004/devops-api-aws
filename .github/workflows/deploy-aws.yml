@@ -1,10 +1,13 @@
-# CI/CD: cada push a main prueba la API, construye la imagen Docker,
+﻿# CI/CD: cada push a main prueba la API, construye la imagen Docker,
 # la sube a Amazon ECR y actualiza el contenedor en Amazon ECS (Express Mode, Fargate).
 name: CI/CD Docker a AWS ECS
 
 on:
   push:
     branches: [main]
+    paths-ignore:               # cambios solo de documentación o de Postman no redespliegan
+      - '**.md'
+      - 'postman/**'
   workflow_dispatch:          # permite lanzarlo a mano desde la pestaña Actions
 
 permissions:
